@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kinhold</title>
+<meta name="description" content="Run your home: ration checklist, repairs, chores and bills with reminders, shared with your family.">
+<meta name="theme-color" content="#f4b41a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kinhold">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14120f);--ink:light-dark(#1d1a16,#f5efe6);--band:light-dark(#f4b41a,#3a2c0a);--card:light-dark(#f6f3ee,#201d19);--line:light-dark(#e3ddd2,#38322b);--acc:light-dark(#cf3a1f,#ff6f52);--mute:light-dark(#655e54,#aaa194);--ok:light-dark(#2f6f4f,#6fc596);--chip:light-dark(#fff3d1,#3a2c0a);--fill:#c8341a}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#fff;--ink:#1d1a16;--band:#f4b41a;--card:#f6f3ee;--line:#e3ddd2;--acc:#cf3a1f;--mute:#655e54;--ok:#2f6f4f;--chip:#fff3d1}@media(prefers-color-scheme:dark){:root{--bg:#14120f;--ink:#f5efe6;--band:#3a2c0a;--card:#201d19;--line:#38322b;--acc:#ff6f52;--mute:#aaa194;--ok:#6fc596;--chip:#3a2c0a}}}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--band)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:820px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- welcome / sign-in / setup ---- */
+.splash{min-height:100vh;background:var(--band);display:grid;place-items:center;padding:24px;text-align:center}
+.splash .in{max-width:420px}
+.splash svg.house{width:120px;height:120px}
+.splash h1{font-size:clamp(36px,10vw,52px);line-height:1.05;margin:12px 0 8px;font-weight:800;letter-spacing:-.02em}
+.splash p{margin:0 0 22px;font-weight:600;opacity:.85}
+.splash ul{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:8px;text-align:start}
+.splash li{background:var(--bg);border-radius:14px;padding:10px 14px;font-weight:600}
+.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:54px;padding:0 24px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-weight:800;font-size:17px}
+.gbtn svg{width:22px;height:22px;background:#fff;border-radius:50%;padding:2px}
+.small{font-size:13px;opacity:.8;margin-top:16px}
+.err{color:var(--fill);font-weight:700;background:var(--bg);border-radius:12px;padding:10px 14px;margin-top:14px}
+.spin{width:36px;height:36px;border-radius:50%;border:4px solid rgb(0 0 0/.15);border-top-color:var(--ink);animation:sp 1s linear infinite;margin:0 auto}
+@keyframes sp{to{transform:rotate(1turn)}}
+
+/* ---- header ---- */
+header{background:var(--band);padding:max(18px,env(safe-area-inset-top)) 0 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1.title{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.date{margin:6px 0 14px;font-weight:600;opacity:.8}
+.me{flex:none;width:48px;height:48px;border-radius:50%;border:3px solid var(--ink);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;padding:0}
+.me img{width:100%;height:100%;object-fit:cover}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--bg);border-radius:14px;padding:10px 10px 8px;border:0;text-align:start;min-height:62px}
+.stat b{display:block;font-size:clamp(22px,6vw,30px);line-height:1.1;font-weight:800}
+.stat span{display:block;font-size:13px;line-height:1.25;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat.hot b{color:var(--acc)}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+nav a{padding:12px 2px;min-height:46px;border-radius:14px 14px 0 0;text-decoration:none;color:var(--ink);font-weight:700;opacity:.8;text-align:center;font-size:clamp(14px,3.8vw,16px);white-space:nowrap}
+nav a[aria-current]{background:var(--bg);opacity:1}
+
+/* ---- lists ---- */
+main{padding:16px 0 calc(120px + env(safe-area-inset-bottom))}
+.note{font-size:13px;color:var(--mute);margin:0 0 14px}
+.card{display:flex;gap:12px;align-items:center;background:var(--chip);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.card div{flex:1}
+.card b{display:block}
+.card span{font-size:13px;color:var(--mute)}
+.qa{display:flex;gap:8px;margin-bottom:12px}
+.qa input{flex:1;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-height:48px}
+.qa input:focus{border-color:var(--ink);outline:0}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chip{min-height:38px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--chip);border-color:var(--band)}
+.chip[aria-pressed=true]::before{content:"✓ ";font-weight:800}
+h2{font-size:19px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h2 small{font-size:13px;color:var(--mute);font-weight:600;margin-inline-start:8px}
+h3.cat{font-size:13px;color:var(--mute);margin:12px 0 6px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 8px;background:var(--card);border-radius:14px;margin-bottom:6px;transition:opacity .25s,transform .25s;color:inherit;text-decoration:none}
+.row.hi{box-shadow:inset 4px 0 0 var(--acc)}
+.row.pop{transform:scale(.98);opacity:.6}
+.row.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%,40%{background:var(--chip)}}
+.tick{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;padding:0}
+.tick span{width:28px;height:28px;border-radius:50%;border:2.5px solid var(--mute);display:grid;place-items:center;transition:background .2s,border-color .2s}
+.tick svg{width:16px;height:16px;opacity:0;color:#fff}
+.row.done .tick span{background:var(--ok);border-color:var(--ok)}
+.row.done .tick svg{opacity:1}
+.row.done .t{text-decoration:line-through;color:var(--mute)}
+.txt{flex:1;padding:2px 0}
+.t{font-weight:700;display:block;overflow-wrap:anywhere;line-height:1.3}
+.m{font-size:13px;color:var(--mute);display:block;overflow-wrap:anywhere;margin-top:2px}
+.late{color:var(--acc);font-weight:700}
+.soon{color:var(--ink);font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:0 7px;border-radius:6px;background:var(--fill);color:#fff;margin-inline-end:6px;vertical-align:1px}
+.ed{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--mute);border-radius:12px;display:grid;place-items:center}
+.ed svg{width:20px;height:20px}
+.empty{padding:22px 16px;border:1.5px dashed var(--line);border-radius:14px;color:var(--mute);text-align:center}
+.empty b{display:block;color:var(--ink);font-size:17px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.sum div{flex:1 1 140px;background:var(--chip);border-radius:14px;padding:10px 14px}
+.sum b{display:block;font-size:24px;font-weight:800;line-height:1.2}
+.sum span{font-size:13px;color:var(--mute);font-weight:600}
+details{margin-top:18px}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--mute)}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸";transition:transform .2s}
+details[open] summary::before{transform:rotate(90deg)}
+.fab{position:fixed;right:max(16px,calc(50% - 394px));bottom:max(20px,env(safe-area-inset-bottom));height:56px;padding:0 22px 0 18px;border-radius:99px;border:0;background:var(--fill);color:#fff;font-weight:800;font-size:16px;box-shadow:0 8px 24px rgb(0 0 0/.28);display:flex;align-items:center;gap:8px;z-index:10}
+.fab svg{width:22px;height:22px}
+
+/* ---- sheets, alarm, toast ---- */
+.ov{position:fixed;inset:0;background:rgb(0 0 0/.5);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.open{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:10px 16px max(20px,env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:620px){.ov{align-items:center}.sheet{border-radius:22px}}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 12px;font-size:22px}
+.sheet h4{margin:18px 0 6px;font-size:15px}
+.sheet p{margin:0 0 10px;color:var(--mute);font-size:14px}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.kinds button{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:14px;padding:4px}
+.kinds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--mute);align-content:start}
+.f .full{grid-column:1/-1}
+.f input,.f select,.f textarea,.set input{font-size:16px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);min-height:48px;width:100%;font-weight:500}
+.f input:focus,.f select:focus,.f textarea:focus,.set input:focus{border-color:var(--ink);outline:0}
+.acts{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.acts .sp{flex:1}
+.set .line{display:flex;gap:8px;align-items:center}
+.set .line input{flex:1}
+.set .box{background:var(--card);border-radius:14px;padding:12px 14px}
+.set .box b{display:block}
+.alarm{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(520px,calc(100% - 24px));background:var(--fill);color:#fff;border-radius:18px;padding:14px 16px;z-index:30;box-shadow:0 12px 34px rgb(0 0 0/.35);display:none;animation:ring .5s ease-in-out 3}
+@keyframes ring{25%{transform:translateX(-50%) rotate(-1.2deg)}75%{transform:translateX(-50%) rotate(1.2deg)}}
+.alarm.open{display:block}
+.alarm small{font-weight:700;opacity:.9;font-size:13px}
+.alarm b{display:block;font-size:20px;line-height:1.25;margin:2px 0}
+.alarm .acts{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.alarm .btn{background:#fff;color:#1d1a16}
+.alarm .btn.ghost{background:transparent;color:#fff;border-color:rgb(255 255 255/.6);grid-column:1/-1;min-height:40px}
+.toast{position:fixed;left:50%;bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;font-weight:600;font-size:14px;display:none;z-index:25;width:max-content;max-width:calc(100% - 32px);align-items:center;gap:12px;box-shadow:0 6px 20px rgb(0 0 0/.25);min-height:44px}
+.toast.open{display:flex}
+.toast button{border:0;background:transparent;color:var(--band);font-weight:800;min-height:36px;padding:0 10px}
+@supports (color:light-dark(#000,#fff)){.toast button{color:light-dark(#f4b41a,#b07a00)}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="house" viewBox="0 0 80 80"><path d="M8 38 40 10l32 28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 33v37h46V33" fill="var(--bg)" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><rect x="33" y="48" width="14" height="22" rx="2" fill="#c8341a"/><rect x="22" y="40" width="9" height="9" rx="1.5" fill="currentColor"/><rect x="50" y="40" width="9" height="9" rx="1.5" fill="currentColor"/><path d="M56 20V12h7v14" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="splash" id="v-boot"><div class="in"><svg class="house"><use href="#house"/></svg><div class="spin" style="margin-top:18px"></div></div></div>
+
+<div class="splash" id="v-setup" hidden><div class="in">
+ <svg class="house"><use href="#house"/></svg>
+ <h1>Almost there</h1>
+ <p>This app isn’t connected to Firebase yet. Open <b>firebase-config.js</b> and paste your Firebase settings, as in step 3 of the setup guide (README.md).</p>
+</div></div>
+
+<div class="splash" id="v-signin" hidden><div class="in">
+ <svg class="house"><use href="#house"/></svg>
+ <h1>Kinhold</h1>
+ <p id="si-sub">Ration, repairs, chores and bills, shared with your family.</p>
+ <ul>
+  <li>Reminders on your phone, even when the app is closed</li>
+  <li>Everyone in the home sees the same lists</li>
+  <li>Works offline and syncs when you’re back online</li>
+ </ul>
+ <button class="gbtn" id="google"><svg viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.2l7.8 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continue with Google</button>
+ <div class="err" id="si-err" hidden></div>
+ <p class="small">Your lists are stored in your own Firebase project.</p>
+</div></div>
+
+<div id="v-app" hidden>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div><h1 class="title" id="hname">Kinhold</h1><p class="date" id="date"></p></div>
+   <button class="me" id="me" aria-label="Settings and family"></button>
+  </div>
+  <div class="stats">
+   <button class="stat hot" data-go="today"><b id="s-over">–</b><span>Overdue</span></button>
+   <button class="stat" data-go="today"><b id="s-today">–</b><span>Today</span></button>
+   <button class="stat" data-go="ration"><b id="s-buy">–</b><span>To buy</span></button>
+   <button class="stat" data-go="repair"><b id="s-fix">–</b><span>To fix</span></button>
+  </div>
+  <nav id="tabs" aria-label="Lists">
+   <a href="#today">Today</a><a href="#ration">Ration</a><a href="#repair">Repairs</a><a href="#chore">Chores</a><a href="#bill">Bills</a>
+  </nav>
+ </div>
+</header>
+<main class="wrap">
+ <p class="note" id="status" hidden></p>
+ <div id="cards"></div>
+ <div id="view" aria-live="polite"></div>
+</main>
+<button class="fab" id="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+</div>
+
+<!-- add / edit item -->
+<div class="ov" id="ov">
+ <form class="sheet" id="form" role="dialog" aria-modal="true" aria-labelledby="dt" novalidate>
+  <div class="grab"></div>
+  <h3 id="dt">Add item</h3>
+  <div class="kinds" id="kinds" role="group" aria-label="List">
+   <button type="button" data-k="ration">Ration</button><button type="button" data-k="repair">Repair</button><button type="button" data-k="chore">Chore</button><button type="button" data-k="bill">Bill</button>
+  </div>
+  <div class="f">
+   <label class="full">What is it<input id="f-title" autocomplete="off" enterkeyhint="done" maxlength="120"></label>
+   <label data-for="ration repair bill"><span id="qty-l">Quantity</span><input id="f-qty" autocomplete="off" maxlength="80"></label>
+   <label data-for="ration">Category<select id="f-cat"></select></label>
+   <label data-for="repair chore bill"><span id="due-l">Due date</span><input id="f-due" type="date"></label>
+   <label data-for="repair chore bill">Reminder time<input id="f-time" type="time"></label>
+   <label data-for="chore bill">Repeats<select id="f-rep"><option value="none">Doesn’t repeat</option><option value="daily">Every day</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select></label>
+   <label data-for="repair chore bill">Priority<select id="f-pri"><option value="normal">Normal</option><option value="high">Urgent</option></select></label>
+   <label class="full">Notes<textarea id="f-note" rows="2" maxlength="500" placeholder="Shop, model number, phone number, account ID…"></textarea></label>
+  </div>
+  <div class="acts">
+   <button type="button" class="btn ghost" id="del" style="color:var(--acc)">Delete</button>
+   <span class="sp"></span>
+   <button type="button" class="btn ghost" id="cancel">Cancel</button>
+   <button type="submit" class="btn">Save</button>
+  </div>
+ </form>
+</div>
+
+<!-- settings -->
+<div class="ov" id="set-ov">
+ <div class="sheet set" role="dialog" aria-modal="true" aria-labelledby="st">
+  <div class="grab"></div>
+  <h3 id="st">Your home</h3>
+  <h4>Home name</h4>
+  <form class="line" id="name-f"><input id="name-in" maxlength="40" aria-label="Home name"><button class="btn">Save</button></form>
+  <h4>Family</h4>
+  <p id="members"></p>
+  <button class="btn" id="invite">Invite family</button>
+  <h4>Reminders on this phone</h4>
+  <div class="box"><b id="n-state"></b><span class="m" id="n-sub"></span></div>
+  <div class="acts" style="margin-top:8px"><button class="btn" id="n-on">Turn on reminders</button><button class="btn ghost" id="n-test">Send a test</button></div>
+  <div id="inst-box"><h4>Install</h4><p id="inst-p"></p><button class="btn" id="inst">Install app</button></div>
+  <h4>Account</h4>
+  <p id="acct"></p>
+  <div class="acts" style="margin-top:0"><button class="btn ghost" id="signout">Sign out</button><button class="btn ghost" id="leave" style="color:var(--acc)">Leave this home</button></div>
+  <div class="acts"><span class="sp"></span><button class="btn" id="set-x">Done</button></div>
+ </div>
+</div>
+
+<!-- join a home -->
+<div class="ov" id="join-ov">
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="jt">
+  <div class="grab"></div>
+  <h3 id="jt">Join this home?</h3>
+  <p id="join-p">You were invited to share a home. You’ll see and edit the same lists as everyone there. Your current lists stay in your old home.</p>
+  <div class="acts"><span class="sp"></span><button class="btn ghost" id="join-no">Not now</button><button class="btn" id="join-yes">Join</button></div>
+ </div>
+</div>
+
+<div class="alarm" id="alarm" role="alertdialog" aria-labelledby="al-t">
+ <small id="al-k"></small><b id="al-t"></b><span id="al-m"></span>
+ <div class="acts"><button class="btn" id="al-done">Mark done</button><button class="btn" id="al-snz">Snooze 10 min</button><button class="btn ghost" id="al-x">Dismiss</button></div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toast-m"></span><button id="toast-u">Undo</button></div>
+
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

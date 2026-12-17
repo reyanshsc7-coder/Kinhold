@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Kinhold security rules.
+// Paste this whole file into Firebase console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // Only your own entry in the memberNames map may change.
+    function ownNameOnly() {
+      return !('memberNames' in request.resource.data)
+        || request.resource.data.memberNames.diff(resource.data.get('memberNames', {})).affectedKeys().hasOnly([me()]);
+    }
+    function isMember(hid) {
+      return signedIn() && me() in get(/databases/$(database)/documents/households/$(hid)).data.members;
+    }
+
+    // Each person's own profile and phone tokens. Nobody else can read them.
+    match /users/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    match /households/{hid} {
+      allow read: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.owner == me()
+        && request.resource.data.members == [me()]
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'members', 'memberNames', 'tz', 'created']);
+
+      allow update: if signedIn() && (
+        // a member renames the home or updates their own name / time zone
+        (me() in resource.data.members
+          && changed().hasOnly(['name', 'tz', 'memberNames'])
+          && ownNameOnly()
+          && (!('name' in changed()) || (request.resource.data.name is string && request.resource.data.name.size() <= 40)))
+        ||
+        // a member leaves (removes only themselves)
+        (me() in resource.data.members
+          && changed().hasOnly(['members', 'memberNames'])
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([me()].toSet())
+          && ownNameOnly())
+        ||
+        // someone with the invite link joins (adds only themselves)
+        (!(me() in resource.data.members)
+          && changed().hasOnly(['members', 'memberNames'])
+          && request.resource.data.members.size() == resource.data.members.size() + 1
+          && request.resource.data.members.hasAll(resource.data.members)
+          && me() in request.resource.data.members
+          && request.resource.data.members.size() <= 20
+          && ownNameOnly())
+      );
+
+      allow delete: if false;
+
+      match /items/{itemId} {
+        allow read, delete: if isMember(hid);
+        allow create, update: if isMember(hid)
+          && request.resource.data.kind in ['ration', 'repair', 'chore', 'bill']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 200;
+      }
+    }
+  }
+}
