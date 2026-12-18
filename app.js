@@ -88,7 +88,6 @@ function meta(it) {
   else if (it.qty) p.push(esc(it.qty));
   if (REP[it.repeat] && (it.kind == 'chore' || it.kind == 'bill')) p.push(REP[it.repeat]);
   if (it.snooze && !it.done) p.push('snoozed to ' + t12(it.snooze.slice(11)));
-  if (!it.done && okDate(it.last) && REP[it.repeat] && it.kind != 'ration') p.push('last done ' + nice(it.last) + (it.byName ? ' by ' + esc(it.byName) : ''));
   if (it.note) p.push(esc(it.note));
   return p.join(' · ');
 }
@@ -138,17 +137,12 @@ function render() {
   const open = L.filter(i => !i.done && i.kind != 'ration');
   const buyN = L.filter(i => i.kind == 'ration' && !i.done).length;
   const overN = open.filter(i => okDate(i.due) && i.due < t).length;
-  if (ready) {
-    const set = (id, n) => { $(id).textContent = n; $(id).parentElement.classList.toggle('zero', !n) };
-    set('s-over', overN); set('s-today', open.filter(i => i.due == t).length); set('s-buy', buyN); set('s-fix', L.filter(i => i.kind == 'repair' && !i.done).length);
-  }
   document.querySelectorAll('#tabs a').forEach(a => {
     const k = a.hash.slice(1); a.toggleAttribute('aria-current', k == tab && !query);
     a.querySelector('i')?.remove();
     const n = ready ? (k == 'today' ? overN : k == 'ration' ? buyN : 0) : 0;
     if (n) { const b = document.createElement('i'); b.textContent = n > 99 ? '99+' : n; b.setAttribute('aria-label', n + (k == 'today' ? ' overdue' : ' to buy')); a.append(b) }
   });
-  $('hello').textContent = greet() + (myName() ? ', ' + myName() : '');
   renderCards();
   if (!ready) { $('view').innerHTML = '<div class="list" style="margin-top:8px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; return }
   let h = '';
@@ -160,28 +154,18 @@ function render() {
     const late = open.filter(i => okDate(i.due) && i.due < t).sort(byDue);
     const today = open.filter(i => i.due == t).sort(byDue);
     const tom = open.filter(i => okDate(i.due) && diff(i.due) == 1).sort(byDue);
-    const week = open.filter(i => okDate(i.due) && diff(i.due) > 1 && diff(i.due) <= 7).sort(byDue);
-    const fix = open.filter(i => i.kind == 'repair' && !okDate(i.due)).sort(byDue);
-    const doneToday = L.filter(i => i.kind != 'ration' && i.last == t).length;
-    const total = doneToday + late.length + today.length;
-    if (total) h += `<div class="prog"><span>${doneToday} of ${total}</span><b>${late.length + today.length ? 'Today’s list' : 'All done for today 🎉'}</b><div class="bar"><i style="width:${Math.round(doneToday / total * 100)}%"></i></div></div>`;
     h += section('Overdue', late, { cls: 'red', kind: 1 });
     h += section('Today', today, { kind: 1 });
-    if (!late.length && !today.length && L.length && !doneToday) h += empty('done', 'Nothing due today', tom.length || week.length || fix.length || buyN ? 'Enjoy the calm. What’s coming up is below.' : 'Enjoy the calm.');
-    if (buyN) { const b = L.filter(i => i.kind == 'ration' && !i.done); h += `<h2>Ration to buy</h2><a class="row" href="#ration"><span class="lead" aria-hidden="true">${ICON('bag')}</span><span class="txt"><span class="t">${buyN} item${buyN > 1 ? 's' : ''} on the list</span><span class="m">${b.slice(0, 8).map(i => esc(i.title)).join(', ')}${buyN > 8 ? '…' : ''}</span></span><span class="pill">Open ›</span></a>` }
     h += section('Tomorrow', tom, { kind: 1 });
-    h += section('Later this week', week, { kind: 1 });
-    h += section('Still to fix', fix, { sub: 'no date set', kind: 1 });
-    if (!L.length) h = empty('home', 'Welcome to your home', 'Add your regular bills and chores once, and Kinhold reminds everyone when they’re due.');
-    if (L.filter(i => i.kind == 'bill').length < 2) h += suggestions('bill', 'Add your monthly bills');
-    if (L.filter(i => i.kind == 'chore').length < 2) h += suggestions('chore', 'Add regular chores');
+    if (!late.length && !today.length && !tom.length) h += empty('done', L.length ? 'All clear' : 'Welcome to your home', L.length ? 'Nothing due today or tomorrow.' : 'Tap <b>+</b> to add a bill, chore, repair or ration item. Each tab also has quick suggestions.');
+    if (buyN) h += `<a class="golink" href="#ration">${buyN} ration item${buyN > 1 ? 's' : ''} to buy <span>Open ›</span></a>`;
   } else if (tab == 'ration') {
     const R = L.filter(i => i.kind == 'ration');
     const buy = R.filter(i => !i.done), have = R.filter(i => i.done).sort(byName);
     const on = new Set(buy.map(i => String(i.title).toLowerCase()));
     const st = moreStaples ? STAPLES : STAPLES.slice(0, 12);
     h += qa('Add item, e.g. Basmati rice 5 kg');
-    h += `<p class="hint">Tap a staple to put it on the list</p><div class="chips">${st.map(s => `<button class="chip" data-staple="${esc(s)}" aria-pressed="${on.has(s.toLowerCase())}">${esc(s)}</button>`).join('')}<button class="more" id="more-st">${moreStaples ? 'Fewer' : 'More…'}</button></div>`;
+    h += `<details class="opt" id="d-st"${buy.length ? '' : ' open'}><summary>Quick add staples</summary><div class="chips">${STAPLES.map(s => `<button class="chip" data-staple="${esc(s)}" aria-pressed="${on.has(s.toLowerCase())}">${esc(s)}</button>`).join('')}</div></details>`;
     h += `<h2><span>To buy<small>${buy.length} item${buy.length == 1 ? '' : 's'}</small></span>${buy.length ? '<span style="display:flex;gap:6px"><button class="btn ghost sm" id="copy">Share</button><button class="btn sm" id="shop-done">Done shopping</button></span>' : ''}</h2>`;
     if (buy.length) for (const c of CATS) { const g = buy.filter(i => (i.cat || catOf(i.title)) == c).sort(byName); if (g.length) h += `<h3 class="cat">${c}</h3>` + list(g) }
     else h += empty('bag', 'Pantry is stocked', 'When something runs out, tap a staple above or tick it under In stock.');
@@ -191,7 +175,7 @@ function render() {
     h += qa({ repair: 'What’s broken? e.g. Geyser', chore: 'Add a chore, e.g. Water the plants', bill: 'Add a bill, e.g. Mobile recharge 299' }[tab]);
     if (tab == 'bill') {
       const m30 = op.filter(i => okDate(i.due) && diff(i.due) <= 30), od = op.filter(i => okDate(i.due) && diff(i.due) < 0);
-      h += `<div class="sum"><div><b>${inr(m30.reduce((s, i) => s + money(i.qty), 0))}</b><span>due in the next 30 days</span></div><div><b${od.length ? ' class="late-t"' : ''}>${od.length}</b><span>overdue bill${od.length == 1 ? '' : 's'}</span></div></div>`;
+      if (op.length) h += `<p class="hint">${inr(m30.reduce((s, i) => s + money(i.qty), 0))} due in the next 30 days${od.length ? ` · <span class="late-t">${od.length} overdue</span>` : ''}</p>`;
     }
     if (tab == 'repair') h += section('To fix', op, { sub: op.length + ' open' });
     else {
@@ -201,7 +185,7 @@ function render() {
       h += section('No date', op.filter(i => !okDate(i.due)));
     }
     if (!op.length) h += empty({ repair: 'tool', bill: 'bill', chore: 'done' }[tab], { repair: 'Nothing broken', bill: 'No bills waiting', chore: 'All chores done' }[tab], tab == 'repair' ? 'When something breaks, add it here so it doesn’t get forgotten.' : 'Add one above or pick from the suggestions below.');
-    if (op.length < 6) h += suggestions(tab, tab == 'repair' ? 'Common repairs' : tab == 'bill' ? 'Common bills' : 'Common chores');
+    if (!op.length) h += suggestions(tab, tab == 'repair' ? 'Common repairs' : tab == 'bill' ? 'Common bills' : 'Common chores');
     if (dn.length) h += `<details id="d-done"><summary>${tab == 'repair' ? 'Fixed' : tab == 'bill' ? 'Paid' : 'Done'} (${dn.length})</summary>${list(dn)}</details>`;
   }
   const openD = [...document.querySelectorAll('#view details[open]')].map(d => d.id);
@@ -257,7 +241,7 @@ function tick(it) {
   }
   vib(12);
   const r = document.querySelector(`#view .row[data-id="${CSS.escape(it.id)}"]`);
-  if (r && leaves) { if (!c.done || it.done) { r.classList.add('out'); setTimeout(() => put(c), 260) } else { r.classList.add('ticking'); setTimeout(() => r.classList.add('out'), 220); setTimeout(() => put(c), 480) } }
+  if (r && leaves) { if (!c.done || it.done) { r.classList.add('out'); setTimeout(() => put(c), 180) } else { r.classList.add('ticking'); setTimeout(() => r.classList.add('out'), 120); setTimeout(() => put(c), 260) } }
   else put(c);
 }
 
@@ -277,9 +261,13 @@ const TIME_CH = [['No alarm', ''], ['9 am', '09:00'], ['1 pm', '13:00'], ['6 pm'
 const REP_CH = [['Once', 'none'], ['Daily', 'daily'], ['Weekly', 'weekly'], ['Monthly', 'monthly'], ['Yearly', 'yearly']];
 const QTY_CH = ['500 g', '1 kg', '2 kg', '5 kg', '10 kg', '1 L', '2 L', '1 pack'];
 const chipRow = (id, arr, cur, attr) => { $(id).innerHTML = arr.map(([l, v]) => `<button type="button" class="chip${v === cur ? ' on' : ''}" data-${attr}="${v}">${l}</button>`).join('') };
+let pickDue = false, pickTime = false;
 function syncChips() {
-  chipRow('due-chips', DUE_CH(), $('f-due').value, 'due');
-  chipRow('time-chips', TIME_CH, $('f-time').value, 'time');
+  const dc = DUE_CH(), tc = TIME_CH, dv = $('f-due').value, tv = $('f-time').value;
+  const dOther = !dc.some(([, v]) => v === dv), tOther = !tc.some(([, v]) => v === tv);
+  chipRow('due-chips', [...dc, [dOther && dv ? nice(dv) : 'Pick date…', 'pick']], dOther ? 'pick' : dv, 'due');
+  chipRow('time-chips', [...tc, [tOther && tv ? t12(tv) : 'Other…', 'pick']], tOther ? 'pick' : tv, 'time');
+  $('f-due').hidden = !pickDue; $('f-time').hidden = !pickTime;
   chipRow('rep-chips', REP_CH, rep, 'rep');
   $('qty-chips').innerHTML = QTY_CH.map(q => `<button type="button" class="chip${$('f-qty-r').value == q ? ' on' : ''}" data-qty="${q}">${q}</button>`).join('');
 }
@@ -306,7 +294,9 @@ function openDlg(it, pre) {
   $('f-qty-r').value = d.kind == 'ration' ? d.qty || '' : ''; $('f-amt').value = d.kind == 'bill' ? d.qty || '' : ''; $('f-who').value = d.kind == 'repair' ? d.qty || '' : '';
   $('f-cat').value = d.cat || catOf(d.title); $('f-due').value = okDate(d.due) ? d.due : ''; $('f-time').value = d.time || '';
   rep = REP[d.repeat] ? d.repeat : 'none'; $('f-pri').checked = d.priority == 'high'; $('f-note').value = d.note || '';
+  pickDue = pickTime = false;
   $('del').hidden = !it; dkind = d.kind; setKind(d.kind, 1);
+  $('more-opt').open = !!(d.note || d.priority == 'high' || (d.kind == 'repair' && d.qty));
   $('f-title').style.borderColor = '';
   openSheet('ov');
   if (!it && !pre) setTimeout(() => $('f-title').focus(), 80); else { $('dt').setAttribute('tabindex', '-1'); $('dt').focus() }
@@ -315,8 +305,8 @@ function closeDlg() { closeSheet('ov'); editing = null; $('form').reset() }
 $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setKind(b.dataset.k) });
 $('form').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
-  if ('due' in b.dataset) $('f-due').value = b.dataset.due;
-  if ('time' in b.dataset) { $('f-time').value = b.dataset.time; if (b.dataset.time && !$('f-due').value) $('f-due').value = td() }
+  if ('due' in b.dataset) { if (b.dataset.due == 'pick') { pickDue = true; syncChips(); try { $('f-due').showPicker() } catch (x) { $('f-due').focus() } return } pickDue = false; $('f-due').value = b.dataset.due }
+  if ('time' in b.dataset) { if (b.dataset.time == 'pick') { pickTime = true; if (!$('f-due').value) $('f-due').value = td(); syncChips(); try { $('f-time').showPicker() } catch (x) { $('f-time').focus() } return } pickTime = false; $('f-time').value = b.dataset.time; if (b.dataset.time && !$('f-due').value) $('f-due').value = td() }
   if ('rep' in b.dataset) { rep = b.dataset.rep; if (REP[rep] && !$('f-due').value) $('f-due').value = td() }
   if ('qty' in b.dataset) $('f-qty-r').value = b.dataset.qty;
   vib(6); syncChips();
@@ -405,7 +395,6 @@ $('cards').addEventListener('click', e => {
   if (b.dataset.card == 'hide-n') { ls.set('hm-hide-n', td()); renderCards() }
   if (b.dataset.card == 'install') doInstall();
 });
-document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (query) closeSearch(); location.hash = b.dataset.go });
 function route() { const h = location.hash.slice(1); tab = KINDS.includes(h) ? h : 'today'; if (query) { query = ''; $('q').value = ''; $('search-bar').hidden = true } render() }
 addEventListener('hashchange', () => { route(); scrollTo({ top: 0 }) });
 document.addEventListener('keydown', e => {

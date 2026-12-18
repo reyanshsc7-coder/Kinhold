@@ -13,8 +13,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kinhold">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
  --bg:light-dark(#fffdf8,#121110);--ink:light-dark(#1d1a16,#f5efe6);--band:light-dark(#f4b41a,#3a2c0a);--card:light-dark(#f5f1ea,#1e1b18);--card2:light-dark(#ffffff,#262220);--line:light-dark(#e6dfd3,#36312b);
@@ -24,7 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 #v-boot,#v-setup,#v-signin{background:var(--band)}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
@@ -51,15 +49,15 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 @keyframes sp{to{transform:rotate(1turn)}}
 
 /* ---- header ---- */
-header{background:var(--band);padding:max(14px,env(safe-area-inset-top)) 0 18px;border-radius:0 0 26px 26px}
+header{background:var(--band);padding:max(10px,env(safe-area-inset-top)) 0 12px;position:sticky;top:0;z-index:12}
 .top{display:flex;align-items:center;gap:10px}
 .top .who{flex:1}
 .hello{margin:0;font-weight:700;font-size:14px;opacity:.75}
-h1.title{font-size:clamp(28px,8vw,40px);line-height:1.05;margin:2px 0 0;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
-.date{margin:4px 0 14px;font-weight:600;font-size:14px;opacity:.75}
-.ib{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgb(255 255 255/.55);display:grid;place-items:center;color:var(--ink)}
+h1.title{font-size:22px;line-height:1.15;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;letter-spacing:-.03em;overflow-wrap:anywhere}
+.date{margin:0;font-weight:600;font-size:13px;opacity:.75}
+.ib{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:rgb(255 255 255/.55);display:grid;place-items:center;color:var(--ink)}
 @supports (color:light-dark(#000,#fff)){.ib{background:light-dark(rgb(255 255 255/.55),rgb(0 0 0/.25))}}
-.me{flex:none;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;padding:0}
+.me{flex:none;width:42px;height:42px;border-radius:50%;border:2.5px solid var(--ink);background:var(--bg);display:grid;place-items:center;font-weight:800;font-size:18px;overflow:hidden;padding:0}
 .me img{width:100%;height:100%;object-fit:cover}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stat{background:var(--bg);border-radius:16px;padding:10px 10px 8px;border:0;text-align:start;min-height:66px;box-shadow:var(--shadow);transition:transform .15s}
@@ -79,7 +77,7 @@ nav.tabs a i{position:absolute;top:2px;left:calc(50% + 6px);font-style:normal;fo
 @media(min-width:760px){nav.tabs{left:50%;transform:translateX(-50%);max-width:560px;bottom:14px;border:1px solid var(--line);border-radius:22px;padding:6px}}
 
 /* ---- main content ---- */
-main{padding:16px 0 calc(var(--navh) + 110px + env(safe-area-inset-bottom))}
+main{padding:14px 0 calc(var(--navh) + 110px + env(safe-area-inset-bottom))}
 .note{font-size:13px;color:var(--mute);margin:0 0 12px;background:var(--card);border-radius:12px;padding:8px 12px}
 .search{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 .search input{flex:1;font-size:16px;padding:12px 14px 12px 42px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='9' cy='9' r='6'/%3E%3Cpath d='m14 14 4 4'/%3E%3C/svg%3E") no-repeat 14px center;min-height:48px}
@@ -97,9 +95,13 @@ main{padding:16px 0 calc(var(--navh) + 110px + env(safe-area-inset-bottom))}
 .chip[aria-pressed=true]::before{content:"✓ ";font-weight:800}
 .chip.add::before{content:"+ ";font-weight:800;color:var(--acc)}
 .more{border:0;background:none;color:var(--mute);font-weight:700;font-size:14px;min-height:38px;padding:0 6px}
-h2{font-size:18px;margin:24px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:-.01em}
+h2{font-size:15px;margin:20px 0 8px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;letter-spacing:-.01em}
 h2 small{font-size:13px;color:var(--mute);font-weight:600;margin-inline-start:8px}
 h2.red{color:var(--acc)}
+.golink{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border-radius:14px;padding:12px 14px;text-decoration:none;color:inherit;font-weight:700;margin-top:12px}
+.golink span{color:var(--mute);font-weight:600;font-size:14px}
+.opt summary{color:var(--ink);font-size:14px;min-height:40px}
+.opt{margin:0 0 6px}
 h3.cat{font-size:13px;color:var(--mute);margin:14px 0 6px;font-weight:700}
 .card{display:flex;gap:12px;align-items:center;background:var(--chip);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
 .card div{flex:1}
@@ -113,7 +115,7 @@ h3.cat{font-size:13px;color:var(--mute);margin:14px 0 6px;font-weight:700}
 
 /* ---- rows ---- */
 .list{display:grid;gap:6px}
-.row{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 4px;background:var(--card2);border-radius:var(--r);box-shadow:var(--shadow);transition:opacity .3s,transform .3s;color:inherit;text-decoration:none;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:2px;padding:2px 6px 2px 2px;background:var(--card2);border-radius:14px;transition:opacity .3s,transform .3s;color:inherit;text-decoration:none;border:1px solid var(--line)}
 .row.hi{border-inline-start:4px solid var(--acc)}
 .row.out{opacity:0;transform:translateX(30px)}
 .row.flash{animation:fl 1.8s ease-out}
@@ -247,19 +249,10 @@ details .list{margin-top:6px}
 
 <div id="v-app" hidden>
 <header>
- <div class="wrap">
-  <div class="top">
-   <div class="who"><p class="hello" id="hello"></p><h1 class="title" id="hname">Kinhold</h1></div>
-   <button class="ib" id="find" aria-label="Search all lists"><svg class="i"><use href="#i-search"/></svg></button>
-   <button class="me" id="me" aria-label="Settings and family"></button>
-  </div>
-  <p class="date" id="date"></p>
-  <div class="stats">
-   <button class="stat hot" data-go="today"><b id="s-over">–</b><span>Overdue</span></button>
-   <button class="stat" data-go="today"><b id="s-today">–</b><span>Today</span></button>
-   <button class="stat" data-go="ration"><b id="s-buy">–</b><span>To buy</span></button>
-   <button class="stat" data-go="repair"><b id="s-fix">–</b><span>To fix</span></button>
-  </div>
+ <div class="wrap top">
+  <div class="who"><h1 class="title" id="hname">Kinhold</h1><p class="date" id="date"></p></div>
+  <button class="ib" id="find" aria-label="Search all lists"><svg class="i"><use href="#i-search"/></svg></button>
+  <button class="me" id="me" aria-label="Settings and family"></button>
  </div>
 </header>
 <main class="wrap">
@@ -293,12 +286,14 @@ details .list{margin-top:6px}
   </div>
   <div class="fld" data-for="ration"><div class="chips" id="qty-chips"></div></div>
   <label class="fld" data-for="bill"><span>Amount</span><span class="money"><input id="f-amt" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="1450"></span></label>
-  <label class="fld" data-for="repair"><span>Who to call</span><input id="f-who" autocomplete="off" maxlength="80" placeholder="e.g. Plumber Raju 98xxxxxx"></label>
   <div class="fld" data-for="repair chore bill"><span id="due-l">When</span><div class="chips" id="due-chips"></div><input id="f-due" type="date" aria-label="Date"></div>
   <div class="fld" data-for="repair chore bill"><span>Reminder time</span><div class="chips" id="time-chips"></div><input id="f-time" type="time" aria-label="Reminder time"></div>
   <div class="fld" data-for="chore bill"><span>Repeats</span><div class="chips" id="rep-chips"></div></div>
+  <details class="opt" id="more-opt"><summary>More options</summary>
+  <label class="fld" data-for="repair"><span>Who to call</span><input id="f-who" autocomplete="off" maxlength="80" placeholder="e.g. Plumber Raju 98xxxxxx"></label>
   <label class="sw" data-for="repair chore bill"><span>Urgent<small>Shows first, marked in red</small></span><input type="checkbox" id="f-pri"></label>
   <label class="fld"><span>Notes</span><textarea id="f-note" rows="2" maxlength="500" placeholder="Shop, model number, phone number, account ID…"></textarea></label>
+  </details>
   <div class="acts">
    <button type="button" class="btn ghost" id="del" style="color:var(--acc)">Delete</button>
    <span class="sp"></span>

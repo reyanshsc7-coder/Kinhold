@@ -1,5 +1,5 @@
 // Kinhold service worker: offline app shell + reminder notifications.
-const VERSION = 'kinhold-v3';
+const VERSION = 'kinhold-v5';
 const SHELL = ['./', 'index.html', 'app.js', 'firebase-config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png'];
 
 importScripts('firebase-config.js');
