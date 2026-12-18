@@ -167,7 +167,7 @@ function render() {
     if (total) h += `<div class="prog"><span>${doneToday} of ${total}</span><b>${late.length + today.length ? 'Today’s list' : 'All done for today 🎉'}</b><div class="bar"><i style="width:${Math.round(doneToday / total * 100)}%"></i></div></div>`;
     h += section('Overdue', late, { cls: 'red', kind: 1 });
     h += section('Today', today, { kind: 1 });
-    if (!late.length && !today.length && L.length) h += empty('done', 'Nothing due today', 'Enjoy the calm. Upcoming things are below.');
+    if (!late.length && !today.length && L.length && !doneToday) h += empty('done', 'Nothing due today', tom.length || week.length || fix.length || buyN ? 'Enjoy the calm. What’s coming up is below.' : 'Enjoy the calm.');
     if (buyN) { const b = L.filter(i => i.kind == 'ration' && !i.done); h += `<h2>Ration to buy</h2><a class="row" href="#ration"><span class="lead" aria-hidden="true">${ICON('bag')}</span><span class="txt"><span class="t">${buyN} item${buyN > 1 ? 's' : ''} on the list</span><span class="m">${b.slice(0, 8).map(i => esc(i.title)).join(', ')}${buyN > 8 ? '…' : ''}</span></span><span class="pill">Open ›</span></a>` }
     h += section('Tomorrow', tom, { kind: 1 });
     h += section('Later this week', week, { kind: 1 });

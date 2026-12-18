@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kinhold</title>
 <meta name="description" content="Run your home: ration checklist, repairs, chores and bills with reminders, shared with your family.">
-<meta name="theme-color" content="#f4b41a">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4b41a">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#3a2c0a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -21,7 +22,8 @@
  --fill:#c8341a;--shadow:0 1px 2px rgb(0 0 0/.06),0 4px 14px rgb(0 0 0/.06);--navh:64px;--r:16px}
 @supports not (color:light-dark(#000,#fff)){:root{--bg:#fffdf8;--ink:#1d1a16;--band:#f4b41a;--card:#f5f1ea;--card2:#fff;--line:#e6dfd3;--acc:#c8341a;--mute:#6a6258;--ok:#2f7a52;--chip:#fff1c9;--warn:#9a6a00}@media(prefers-color-scheme:dark){:root{--bg:#121110;--ink:#f5efe6;--band:#3a2c0a;--card:#1e1b18;--card2:#262220;--line:#36312b;--acc:#ff7a5c;--mute:#a9a093;--ok:#6fcb98;--chip:#3a2c0a;--warn:#f4c04a}}}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--band)}
+html{background:var(--bg)}
+#v-boot,#v-setup,#v-signin{background:var(--band)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -254,7 +256,7 @@ details .list{margin-top:6px}
   <p class="date" id="date"></p>
   <div class="stats">
    <button class="stat hot" data-go="today"><b id="s-over">–</b><span>Overdue</span></button>
-   <button class="stat" data-go="today"><b id="s-today">–</b><span>Due today</span></button>
+   <button class="stat" data-go="today"><b id="s-today">–</b><span>Today</span></button>
    <button class="stat" data-go="ration"><b id="s-buy">–</b><span>To buy</span></button>
    <button class="stat" data-go="repair"><b id="s-fix">–</b><span>To fix</span></button>
   </div>
