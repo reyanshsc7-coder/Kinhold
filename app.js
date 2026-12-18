@@ -60,6 +60,8 @@ const pendingJoin = () => { try { return sessionStorage.getItem('hm-join') } cat
 const clearJoin = () => { try { sessionStorage.removeItem('hm-join') } catch (e) { } };
 
 /* ───────── item presentation ───────── */
+let query = '', moreStaples = false, rep = 'none';
+const greet = () => { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' };
 function alarmAt(it) {
   if (it.done) return null;
   if (it.snooze && /^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(it.snooze)) return it.snooze;
@@ -67,13 +69,16 @@ function alarmAt(it) {
   return null;
 }
 const alarmMs = it => { const a = alarmAt(it); if (!a) return null; const [d, t] = a.split(' '); const x = pd(d); const [h, m] = t.split(':').map(Number); x.setHours(h, m, 0, 0); return x.getTime() };
-function when(it) {
-  if (!okDate(it.due)) return '';
-  const n = diff(it.due);
-  let s = n < 0 ? `<span class="late">${n == -1 ? 'Yesterday' : -n + ' days overdue'}</span>` : n == 0 ? '<span class="soon">Today</span>' : n == 1 ? 'Tomorrow' : n < 7 ? pd(it.due).toLocaleDateString('en-IN', { weekday: 'long' }) : nice(it.due);
-  if (it.time) s += ' ' + t12(it.time);
-  if (it.snooze && !it.done) s += ' · snoozed to ' + t12(it.snooze.slice(11));
-  return s;
+function duePill(it) {
+  if (it.done || it.kind == 'ration' || !okDate(it.due)) return '';
+  const n = diff(it.due), tm = it.time ? ' ' + t12(it.time) : '';
+  let t, c = '';
+  if (n < 0) { t = n == -1 ? 'Yesterday' : -n + ' days late'; c = 'late' }
+  else if (n == 0) { t = it.time ? t12(it.time) : 'Today'; c = 'now' }
+  else if (n == 1) { t = 'Tomorrow' + tm; c = 'soon' }
+  else if (n < 7) t = pd(it.due).toLocaleDateString('en-IN', { weekday: 'short' }) + tm;
+  else t = nice(it.due);
+  return `<span class="pill ${c}">${t}</span>`;
 }
 function meta(it) {
   const p = [];
@@ -81,33 +86,49 @@ function meta(it) {
   if (it.done && it.kind == 'bill' && okDate(it.last)) p.push('Paid ' + nice(it.last));
   if (it.kind == 'bill' && money(it.qty)) p.push('<b>' + inr(money(it.qty)) + '</b>');
   else if (it.qty) p.push(esc(it.qty));
-  if (!it.done) { const w = when(it); if (w) p.push(w) }
   if (REP[it.repeat] && (it.kind == 'chore' || it.kind == 'bill')) p.push(REP[it.repeat]);
+  if (it.snooze && !it.done) p.push('snoozed to ' + t12(it.snooze.slice(11)));
   if (!it.done && okDate(it.last) && REP[it.repeat] && it.kind != 'ration') p.push('last done ' + nice(it.last) + (it.byName ? ' by ' + esc(it.byName) : ''));
   if (it.note) p.push(esc(it.note));
   return p.join(' · ');
 }
-const TICK = '<span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
-const PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+const ICON = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+const TICK = '<span><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
 function row(it, showKind) {
   const late = !it.done && okDate(it.due) && diff(it.due) < 0 && it.kind != 'ration';
-  const tag = it.priority == 'high' && !it.done && it.kind != 'ration' ? '<span class="tag">Urgent</span>' : '';
+  const urgent = it.priority == 'high' && !it.done && it.kind != 'ration';
   const mt = meta(it), k = showKind ? LBL[it.kind] + (mt ? ' · ' : '') : '';
-  const act = it.kind == 'ration' ? (it.done ? 'Move back to shopping list' : 'Mark as bought') : it.done ? 'Mark not done' : 'Mark done';
-  return `<div class="row${it.done ? ' done' : ''}${late || tag ? ' hi' : ''}" data-id="${esc(it.id)}"><button class="tick" data-act="tick" aria-label="${act}: ${esc(it.title)}">${TICK}</button><div class="txt"><span class="t">${tag}${esc(it.title)}</span><span class="m">${k}${mt}</span></div><button class="ed" data-act="edit" aria-label="Edit ${esc(it.title)}">${PEN}</button></div>`;
+  const act = it.kind == 'ration' ? (it.done ? 'Put back on shopping list' : 'Mark as bought') : it.done ? 'Mark not done' : it.kind == 'bill' ? 'Mark paid' : it.kind == 'repair' ? 'Mark fixed' : 'Mark done';
+  return `<div class="row${it.done ? ' done' : ''}${late || urgent ? ' hi' : ''}" data-id="${esc(it.id)}"><button class="tick" data-act="tick" aria-label="${act}: ${esc(it.title)}">${TICK}</button><button class="txt" data-act="edit" aria-label="Edit ${esc(it.title)}"><span class="t">${urgent ? '<span class="tag">Urgent</span>' : ''}${esc(it.title)}</span>${k || mt ? `<span class="m">${k}${mt}</span>` : ''}</button>${duePill(it)}</div>`;
 }
+const list = (a, sk) => `<div class="list">${a.map(i => row(i, sk)).join('')}</div>`;
+const section = (title, a, o = {}) => a.length ? `<h2 class="${o.cls || ''}"><span>${title}${o.sub ? `<small>${o.sub}</small>` : ''}</span>${o.btn || ''}</h2>` + list(a, o.kind) : '';
 const byDue = (a, b) => (a.priority == 'high' ? 0 : 1) - (b.priority == 'high' ? 0 : 1) || (okDate(a.due) ? a.due : '9999').localeCompare(okDate(b.due) ? b.due : '9999') || String(a.time || '99').localeCompare(String(b.time || '99')) || String(a.title).localeCompare(String(b.title));
 const byRecent = (a, b) => String(b.fixed || b.last || b.created || '').localeCompare(String(a.fixed || a.last || a.created || '')) || String(a.title).localeCompare(String(b.title));
 const byName = (a, b) => String(a.title).localeCompare(String(b.title));
 const all = () => Object.values(items);
-const empty = (h, t) => `<div class="empty"><b>${h}</b>${t}</div>`;
-const qa = ph => `<form class="qa" id="qa"><input id="qa-in" placeholder="${ph}" aria-label="${ph}" autocomplete="off" enterkeyhint="done" maxlength="120"><button class="btn">Add</button></form>`;
+const EMPTY_ART = { done: '<svg viewBox="0 0 24 24" class="i"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>', bag: ICON('bag'), tool: ICON('tool'), bill: ICON('bill'), search: ICON('search'), home: '<svg viewBox="0 0 80 80" class="i" style="stroke:none"><use href="#house"/></svg>' };
+const empty = (art, h, t) => `<div class="empty">${EMPTY_ART[art] || ''}<b>${h}</b>${t}</div>`;
+const qa = ph => `<form class="qa" id="qa"><input id="qa-in" placeholder="${ph}" aria-label="${ph}" autocomplete="off" enterkeyhint="done" maxlength="120"><button class="btn" aria-label="Add">${ICON('plus')}</button></form>`;
+
+/* ready-made suggestions so a new home fills up in a few taps */
+const TPL = {
+  bill: [['Electricity bill', 'monthly'], ['Gas cylinder booking', 'monthly'], ['Mobile recharge', 'monthly'], ['Internet / Wi-Fi', 'monthly'], ['Rent', 'monthly'], ['House help salary', 'monthly'], ['Water bill', 'monthly'], ['DTH recharge', 'monthly'], ['Credit card bill', 'monthly'], ['School fees', 'monthly'], ['Car insurance', 'yearly'], ['Property tax', 'yearly']],
+  chore: [['Water the plants', 'daily'], ['Take out the garbage', 'daily'], ['Change bedsheets', 'weekly'], ['Clean the fridge', 'monthly'], ['Clean ceiling fans', 'monthly'], ['Clean water tank', 'monthly'], ['Change RO filter', 'yearly'], ['Service the AC', 'yearly'], ['Pest control', 'yearly']],
+  repair: [['Leaking tap'], ['Geyser not heating'], ['Tube light flickering'], ['Fan making noise'], ['Door lock stuck'], ['Wi-Fi router issue']],
+};
+function suggestions(kind, label) {
+  const have = new Set(all().filter(i => i.kind == kind && !i.done).map(i => String(i.title).toLowerCase()));
+  const s = TPL[kind].filter(([t]) => !have.has(t.toLowerCase())).slice(0, 8);
+  if (!s.length) return '';
+  return `<h2><span>${label}<small>tap to add</small></span></h2><div class="chips">${s.map(([t, r]) => `<button class="chip add" data-tpl="${kind}|${esc(t)}|${r || 'none'}">${esc(t)}</button>`).join('')}</div>`;
+}
 
 function renderCards() {
   const c = [];
-  if (tab == 'today' && ready) {
-    if (msgOK && !notifOn() && ls.get('hm-hide-n') != td()) c.push(`<div class="card"><div><b>Get reminders on this phone</b><span>Alarms for bills, chores and repairs, even when the app is closed.</span></div><button class="btn sm" data-card="notif">Turn on</button><button class="ed" data-card="hide-n" aria-label="Hide for today">✕</button></div>`);
-    if (installEvt) c.push(`<div class="card"><div><b>Install the app</b><span>Opens from your home screen like any other app.</span></div><button class="btn sm" data-card="install">Install</button></div>`);
+  if (tab == 'today' && ready && !query) {
+    if (msgOK && !notifOn() && ls.get('hm-hide-n') != td()) c.push(`<div class="card">${ICON('bell')}<div><b>Get reminders on this phone</b><span>Alerts for bills, chores and repairs, even when the app is closed.</span></div><button class="btn sm" data-card="notif">Turn on</button><button class="more" data-card="hide-n" aria-label="Hide for today">${ICON('x')}</button></div>`);
+    if (installEvt) c.push(`<div class="card">${ICON('plus')}<div><b>Install Kinhold</b><span>Open it from your home screen like any other app.</span></div><button class="btn sm" data-card="install">Install</button></div>`);
   }
   $('cards').innerHTML = c.join('');
 }
@@ -115,47 +136,73 @@ function renderCards() {
 function render() {
   const L = all(), t = td();
   const open = L.filter(i => !i.done && i.kind != 'ration');
+  const buyN = L.filter(i => i.kind == 'ration' && !i.done).length;
+  const overN = open.filter(i => okDate(i.due) && i.due < t).length;
   if (ready) {
-    $('s-over').textContent = open.filter(i => okDate(i.due) && i.due < t).length;
-    $('s-today').textContent = open.filter(i => i.due == t).length;
-    $('s-buy').textContent = L.filter(i => i.kind == 'ration' && !i.done).length;
-    $('s-fix').textContent = L.filter(i => i.kind == 'repair' && !i.done).length;
+    const set = (id, n) => { $(id).textContent = n; $(id).parentElement.classList.toggle('zero', !n) };
+    set('s-over', overN); set('s-today', open.filter(i => i.due == t).length); set('s-buy', buyN); set('s-fix', L.filter(i => i.kind == 'repair' && !i.done).length);
   }
-  document.querySelectorAll('#tabs a').forEach(a => a.toggleAttribute('aria-current', a.hash.slice(1) == tab));
+  document.querySelectorAll('#tabs a').forEach(a => {
+    const k = a.hash.slice(1); a.toggleAttribute('aria-current', k == tab && !query);
+    a.querySelector('i')?.remove();
+    const n = ready ? (k == 'today' ? overN : k == 'ration' ? buyN : 0) : 0;
+    if (n) { const b = document.createElement('i'); b.textContent = n > 99 ? '99+' : n; b.setAttribute('aria-label', n + (k == 'today' ? ' overdue' : ' to buy')); a.append(b) }
+  });
+  $('hello').textContent = greet() + (myName() ? ', ' + myName() : '');
   renderCards();
-  if (!ready) { $('view').innerHTML = '<div class="spin" style="margin:40px auto"></div>'; return }
+  if (!ready) { $('view').innerHTML = '<div class="list" style="margin-top:8px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>'; return }
   let h = '';
-  if (tab == 'today') {
-    const soon = open.filter(i => okDate(i.due) && diff(i.due) <= 1).sort(byDue);
-    const later = open.filter(i => okDate(i.due) && diff(i.due) > 1 && diff(i.due) <= 7).sort(byDue);
+  if (query) {
+    const q = query.toLowerCase();
+    const r = L.filter(i => [i.title, i.note, i.qty, i.cat].some(v => String(v || '').toLowerCase().includes(q))).sort((a, b) => (a.done - b.done) || byDue(a, b));
+    h = r.length ? section('Results', r, { sub: r.length + ' found', kind: 1 }) : empty('search', 'No matches', `Nothing called “${esc(query)}” yet.`);
+  } else if (tab == 'today') {
+    const late = open.filter(i => okDate(i.due) && i.due < t).sort(byDue);
+    const today = open.filter(i => i.due == t).sort(byDue);
+    const tom = open.filter(i => okDate(i.due) && diff(i.due) == 1).sort(byDue);
+    const week = open.filter(i => okDate(i.due) && diff(i.due) > 1 && diff(i.due) <= 7).sort(byDue);
     const fix = open.filter(i => i.kind == 'repair' && !okDate(i.due)).sort(byDue);
-    const buy = L.filter(i => i.kind == 'ration' && !i.done);
-    h += `<h2><span>Needs attention<small>overdue, today, tomorrow</small></span></h2>` + (soon.length ? soon.map(i => row(i, 1)).join('') : empty('All clear for now', 'Nothing is overdue or due today.'));
-    if (buy.length) h += `<h2>Ration to buy</h2><a class="row" href="#ration"><div class="txt" style="padding:6px"><span class="t">${buy.length} item${buy.length > 1 ? 's' : ''} on the list</span><span class="m">${buy.slice(0, 8).map(i => esc(i.title)).join(', ')}${buy.length > 8 ? '…' : ''}</span></div><span class="ed" aria-hidden="true">›</span></a>`;
-    if (later.length) h += `<h2>Later this week</h2>` + later.map(i => row(i, 1)).join('');
-    if (fix.length) h += `<h2><span>Still to fix<small>no date set</small></span></h2>` + fix.map(i => row(i, 1)).join('');
-    if (!L.length) h = empty('Your home, organised', 'Tap <b>Add</b> to put in your first chore, bill, repair or ration item. Open the Ration tab for one-tap staples.');
+    const doneToday = L.filter(i => i.kind != 'ration' && i.last == t).length;
+    const total = doneToday + late.length + today.length;
+    if (total) h += `<div class="prog"><span>${doneToday} of ${total}</span><b>${late.length + today.length ? 'Today’s list' : 'All done for today 🎉'}</b><div class="bar"><i style="width:${Math.round(doneToday / total * 100)}%"></i></div></div>`;
+    h += section('Overdue', late, { cls: 'red', kind: 1 });
+    h += section('Today', today, { kind: 1 });
+    if (!late.length && !today.length && L.length) h += empty('done', 'Nothing due today', 'Enjoy the calm. Upcoming things are below.');
+    if (buyN) { const b = L.filter(i => i.kind == 'ration' && !i.done); h += `<h2>Ration to buy</h2><a class="row" href="#ration"><span class="lead" aria-hidden="true">${ICON('bag')}</span><span class="txt"><span class="t">${buyN} item${buyN > 1 ? 's' : ''} on the list</span><span class="m">${b.slice(0, 8).map(i => esc(i.title)).join(', ')}${buyN > 8 ? '…' : ''}</span></span><span class="pill">Open ›</span></a>` }
+    h += section('Tomorrow', tom, { kind: 1 });
+    h += section('Later this week', week, { kind: 1 });
+    h += section('Still to fix', fix, { sub: 'no date set', kind: 1 });
+    if (!L.length) h = empty('home', 'Welcome to your home', 'Add your regular bills and chores once, and Kinhold reminds everyone when they’re due.');
+    if (L.filter(i => i.kind == 'bill').length < 2) h += suggestions('bill', 'Add your monthly bills');
+    if (L.filter(i => i.kind == 'chore').length < 2) h += suggestions('chore', 'Add regular chores');
   } else if (tab == 'ration') {
     const R = L.filter(i => i.kind == 'ration');
     const buy = R.filter(i => !i.done), have = R.filter(i => i.done).sort(byName);
     const on = new Set(buy.map(i => String(i.title).toLowerCase()));
-    h += qa('e.g. Basmati rice 5 kg');
-    h += `<p class="hint">Tap a staple to put it on the list</p><div class="chips">${STAPLES.map(s => `<button class="chip" data-staple="${esc(s)}" aria-pressed="${on.has(s.toLowerCase())}">${esc(s)}</button>`).join('')}</div>`;
-    h += `<h2><span>To buy<small>${buy.length} item${buy.length == 1 ? '' : 's'}</small></span>${buy.length ? '<button class="btn ghost sm" id="copy">Share list</button>' : ''}</h2>`;
-    if (buy.length) for (const c of CATS) { const g = buy.filter(i => (i.cat || catOf(i.title)) == c).sort(byName); if (g.length) h += `<h3 class="cat">${c}</h3>` + g.map(i => row(i)).join('') }
-    else h += empty('Pantry is stocked', 'When something runs out, tap a staple above or tick it under In stock.');
-    if (have.length) h += `<details id="d-have"><summary>In stock (${have.length}) — tick when it runs out</summary>${have.map(i => row(i)).join('')}</details>`;
+    const st = moreStaples ? STAPLES : STAPLES.slice(0, 12);
+    h += qa('Add item, e.g. Basmati rice 5 kg');
+    h += `<p class="hint">Tap a staple to put it on the list</p><div class="chips">${st.map(s => `<button class="chip" data-staple="${esc(s)}" aria-pressed="${on.has(s.toLowerCase())}">${esc(s)}</button>`).join('')}<button class="more" id="more-st">${moreStaples ? 'Fewer' : 'More…'}</button></div>`;
+    h += `<h2><span>To buy<small>${buy.length} item${buy.length == 1 ? '' : 's'}</small></span>${buy.length ? '<span style="display:flex;gap:6px"><button class="btn ghost sm" id="copy">Share</button><button class="btn sm" id="shop-done">Done shopping</button></span>' : ''}</h2>`;
+    if (buy.length) for (const c of CATS) { const g = buy.filter(i => (i.cat || catOf(i.title)) == c).sort(byName); if (g.length) h += `<h3 class="cat">${c}</h3>` + list(g) }
+    else h += empty('bag', 'Pantry is stocked', 'When something runs out, tap a staple above or tick it under In stock.');
+    if (have.length) h += `<details id="d-have"><summary>In stock (${have.length}) · tick when it runs out</summary>${list(have)}</details>`;
   } else {
-    const ph = { repair: 'What’s broken? e.g. Geyser', chore: 'e.g. Water the plants', bill: 'e.g. Mobile recharge 299' }[tab];
     const op = L.filter(i => i.kind == tab && !i.done).sort(byDue), dn = L.filter(i => i.kind == tab && i.done).sort(byRecent);
-    h += qa(ph);
+    h += qa({ repair: 'What’s broken? e.g. Geyser', chore: 'Add a chore, e.g. Water the plants', bill: 'Add a bill, e.g. Mobile recharge 299' }[tab]);
     if (tab == 'bill') {
       const m30 = op.filter(i => okDate(i.due) && diff(i.due) <= 30), od = op.filter(i => okDate(i.due) && diff(i.due) < 0);
-      h += `<div class="sum"><div><b>${inr(m30.reduce((s, i) => s + money(i.qty), 0))}</b><span>due in 30 days</span></div><div><b${od.length ? ' class="late"' : ''}>${od.length}</b><span>overdue bill${od.length == 1 ? '' : 's'}</span></div></div>`;
+      h += `<div class="sum"><div><b>${inr(m30.reduce((s, i) => s + money(i.qty), 0))}</b><span>due in the next 30 days</span></div><div><b${od.length ? ' class="late-t"' : ''}>${od.length}</b><span>overdue bill${od.length == 1 ? '' : 's'}</span></div></div>`;
     }
-    h += `<h2><span>${{ repair: 'To fix', bill: 'To pay', chore: 'To do' }[tab]}<small>${op.length} open</small></span></h2>`;
-    h += op.length ? op.map(i => row(i)).join('') : empty({ repair: 'Nothing broken', bill: 'No bills waiting', chore: 'All chores done' }[tab], 'Use the box above to add one.');
-    if (dn.length) h += `<details id="d-done"><summary>${tab == 'repair' ? 'Fixed' : tab == 'bill' ? 'Paid' : 'Done'} (${dn.length})</summary>${dn.map(i => row(i)).join('')}</details>`;
+    if (tab == 'repair') h += section('To fix', op, { sub: op.length + ' open' });
+    else {
+      h += section('Overdue', op.filter(i => okDate(i.due) && diff(i.due) < 0), { cls: 'red' });
+      h += section(tab == 'bill' ? 'Due this week' : 'Today & this week', op.filter(i => okDate(i.due) && diff(i.due) >= 0 && diff(i.due) <= 7));
+      h += section('Later', op.filter(i => okDate(i.due) && diff(i.due) > 7));
+      h += section('No date', op.filter(i => !okDate(i.due)));
+    }
+    if (!op.length) h += empty({ repair: 'tool', bill: 'bill', chore: 'done' }[tab], { repair: 'Nothing broken', bill: 'No bills waiting', chore: 'All chores done' }[tab], tab == 'repair' ? 'When something breaks, add it here so it doesn’t get forgotten.' : 'Add one above or pick from the suggestions below.');
+    if (op.length < 6) h += suggestions(tab, tab == 'repair' ? 'Common repairs' : tab == 'bill' ? 'Common bills' : 'Common chores');
+    if (dn.length) h += `<details id="d-done"><summary>${tab == 'repair' ? 'Fixed' : tab == 'bill' ? 'Paid' : 'Done'} (${dn.length})</summary>${list(dn)}</details>`;
   }
   const openD = [...document.querySelectorAll('#view details[open]')].map(d => d.id);
   const focused = document.activeElement?.id == 'qa-in' ? $('qa-in').value : null;
@@ -198,18 +245,20 @@ function splitQty(s) { const m = s.match(/^(.*?)[\s,-]+(\d+(?:\.\d+)?\s*(?:kg|g|
 
 function tick(it) {
   const prev = items[it.id]; const c = { ...it }; delete c.snooze;
+  let leaves = true;
   if (c.kind != 'ration' && !c.done && REP[c.repeat] && okDate(c.due)) {
     c.due = rollOn(c.due, c.repeat); c.last = td();
     toast(`${c.kind == 'bill' ? 'Paid' : 'Done'}. Next on ${nice(c.due)}`, () => put(prev));
   } else {
     c.done = !c.done;
     if (c.done) { c.last = td(); if (c.kind == 'repair') c.fixed = td() }
-    const msg = c.kind == 'ration' ? (c.done ? `${c.title} bought` : `${c.title} added to list`) : c.done ? (c.kind == 'repair' ? 'Marked fixed' : c.kind == 'bill' ? 'Marked paid' : 'Done') : 'Moved back';
+    const msg = c.kind == 'ration' ? (c.done ? `${c.title} bought` : `${c.title} back on the list`) : c.done ? (c.kind == 'repair' ? 'Marked fixed' : c.kind == 'bill' ? 'Marked paid' : 'Done') : 'Moved back';
     toast(msg, () => put(prev));
   }
   vib(12);
-  const r = document.querySelector(`.row[data-id="${CSS.escape(it.id)}"]`);
-  if (r) { r.classList.add('pop'); setTimeout(() => put(c), 160) } else put(c);
+  const r = document.querySelector(`#view .row[data-id="${CSS.escape(it.id)}"]`);
+  if (r && leaves) { if (!c.done || it.done) { r.classList.add('out'); setTimeout(() => put(c), 260) } else { r.classList.add('ticking'); setTimeout(() => r.classList.add('out'), 220); setTimeout(() => put(c), 480) } }
+  else put(c);
 }
 
 let toastT, undoFn = null;
@@ -220,46 +269,74 @@ function toast(m, undo) {
 $('toast-u').onclick = () => { const f = undoFn; undoFn = null; $('toast').classList.remove('open'); if (f) { f(); vib(8) } };
 
 /* ───────── add / edit sheet ───────── */
-const QL = { ration: ['Quantity', 'e.g. 5 kg'], repair: ['Who to call', 'e.g. Plumber Raju 98xxxxxx'], bill: ['Amount (₹)', 'e.g. 1450'], chore: ['', ''] };
 const TL = { ration: 'e.g. Basmati rice', repair: 'e.g. Kitchen tap leaking', chore: 'e.g. Clean the water tank', bill: 'e.g. Electricity bill' };
+const nextSat = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return fmt(d) };
+const plus = n => { const d = new Date(); d.setDate(d.getDate() + n); return fmt(d) };
+const DUE_CH = () => { const w = nextSat(); return [['Today', td()], ['Tomorrow', plus(1)], ...(w > plus(1) ? [['This weekend', w]] : []), ['Next week', plus(7)], ['No date', '']] };
+const TIME_CH = [['No alarm', ''], ['9 am', '09:00'], ['1 pm', '13:00'], ['6 pm', '18:00'], ['9 pm', '21:00']];
+const REP_CH = [['Once', 'none'], ['Daily', 'daily'], ['Weekly', 'weekly'], ['Monthly', 'monthly'], ['Yearly', 'yearly']];
+const QTY_CH = ['500 g', '1 kg', '2 kg', '5 kg', '10 kg', '1 L', '2 L', '1 pack'];
+const chipRow = (id, arr, cur, attr) => { $(id).innerHTML = arr.map(([l, v]) => `<button type="button" class="chip${v === cur ? ' on' : ''}" data-${attr}="${v}">${l}</button>`).join('') };
+function syncChips() {
+  chipRow('due-chips', DUE_CH(), $('f-due').value, 'due');
+  chipRow('time-chips', TIME_CH, $('f-time').value, 'time');
+  chipRow('rep-chips', REP_CH, rep, 'rep');
+  $('qty-chips').innerHTML = QTY_CH.map(q => `<button type="button" class="chip${$('f-qty-r').value == q ? ' on' : ''}" data-qty="${q}">${q}</button>`).join('');
+}
 function setKind(k, init) {
-  if (!init && !editing && k != dkind) { $('f-rep').value = k == 'bill' ? 'monthly' : 'none'; $('f-due').value = (k == 'chore' || k == 'bill') ? ($('f-due').value || td()) : k == 'repair' ? '' : $('f-due').value }
+  if (!init && !editing && k != dkind) {
+    rep = k == 'bill' ? 'monthly' : 'none';
+    $('f-due').value = (k == 'chore' || k == 'bill') ? ($('f-due').value || td()) : k == 'repair' ? '' : $('f-due').value;
+  }
   dkind = k;
   document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k == k));
-  document.querySelectorAll('.f [data-for]').forEach(l => l.hidden = !l.dataset.for.split(' ').includes(k));
-  $('qty-l').textContent = QL[k][0]; $('f-qty').placeholder = QL[k][1]; $('f-title').placeholder = TL[k];
-  $('due-l').textContent = k == 'repair' ? 'Fix by' : k == 'bill' ? 'Due date' : 'Next due';
-  $('f-qty').inputMode = k == 'bill' ? 'decimal' : 'text';
+  document.querySelectorAll('#form [data-for]').forEach(l => l.hidden = !l.dataset.for.split(' ').includes(k));
+  $('f-title').placeholder = TL[k];
+  $('due-l').textContent = k == 'repair' ? 'Fix by' : k == 'bill' ? 'Due on' : 'When';
+  syncChips();
 }
 let lastFocus = null;
 const openSheet = id => { lastFocus = document.activeElement; $(id).classList.add('open'); document.body.style.overflow = 'hidden' };
 const closeSheet = id => { $(id).classList.remove('open'); if (!document.querySelector('.ov.open')) document.body.style.overflow = ''; try { lastFocus && lastFocus.focus() } catch (e) { } };
-function openDlg(it) {
+function openDlg(it, pre) {
   editing = it || null; delArm = 0; $('del').textContent = 'Delete';
-  const d = it || make(tab == 'today' ? 'chore' : tab, '');
-  $('dt').textContent = it ? 'Edit ' + LBL[d.kind].toLowerCase() : 'Add to your home';
-  $('f-title').value = d.title; $('f-qty').value = d.qty || ''; $('f-cat').value = d.cat || catOf(d.title); $('f-due').value = okDate(d.due) ? d.due : ''; $('f-time').value = d.time || ''; $('f-rep').value = REP[d.repeat] ? d.repeat : 'none'; $('f-pri').value = d.priority == 'high' ? 'high' : 'normal'; $('f-note').value = d.note || '';
+  const d = it || make(pre?.kind || (tab == 'today' ? 'chore' : tab), pre?.title || '', pre?.repeat ? { repeat: pre.repeat } : {});
+  $('dt').textContent = it ? 'Edit ' + LBL[d.kind].toLowerCase() : pre ? 'Add ' + LBL[d.kind].toLowerCase() : 'Add to your home';
+  $('f-title').value = d.title;
+  $('f-qty-r').value = d.kind == 'ration' ? d.qty || '' : ''; $('f-amt').value = d.kind == 'bill' ? d.qty || '' : ''; $('f-who').value = d.kind == 'repair' ? d.qty || '' : '';
+  $('f-cat').value = d.cat || catOf(d.title); $('f-due').value = okDate(d.due) ? d.due : ''; $('f-time').value = d.time || '';
+  rep = REP[d.repeat] ? d.repeat : 'none'; $('f-pri').checked = d.priority == 'high'; $('f-note').value = d.note || '';
   $('del').hidden = !it; dkind = d.kind; setKind(d.kind, 1);
   $('f-title').style.borderColor = '';
   openSheet('ov');
-  if (!it) setTimeout(() => $('f-title').focus(), 60); else { $('dt').setAttribute('tabindex', '-1'); $('dt').focus() }
+  if (!it && !pre) setTimeout(() => $('f-title').focus(), 80); else { $('dt').setAttribute('tabindex', '-1'); $('dt').focus() }
 }
 function closeDlg() { closeSheet('ov'); editing = null; $('form').reset() }
 $('kinds').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setKind(b.dataset.k) });
+$('form').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if ('due' in b.dataset) $('f-due').value = b.dataset.due;
+  if ('time' in b.dataset) { $('f-time').value = b.dataset.time; if (b.dataset.time && !$('f-due').value) $('f-due').value = td() }
+  if ('rep' in b.dataset) { rep = b.dataset.rep; if (REP[rep] && !$('f-due').value) $('f-due').value = td() }
+  if ('qty' in b.dataset) $('f-qty-r').value = b.dataset.qty;
+  vib(6); syncChips();
+});
+['f-due', 'f-time', 'f-qty-r'].forEach(id => $(id).addEventListener('input', syncChips));
 $('f-title').addEventListener('input', () => { if (dkind == 'ration' && !editing) $('f-cat').value = catOf($('f-title').value) });
 $('form').addEventListener('submit', e => {
   e.preventDefault();
   const title = $('f-title').value.trim();
   if (!title) { $('f-title').focus(); $('f-title').style.borderColor = 'var(--acc)'; return }
+  $('f-title').style.borderColor = '';
   const base = editing || make(dkind, title);
-  const it = { ...base, title, kind: dkind, qty: $('f-qty').value.trim(), note: $('f-note').value.trim() };
-  if (dkind == 'ration') { it.cat = $('f-cat').value; it.due = ''; it.time = ''; it.repeat = 'none' }
+  const it = { ...base, title, kind: dkind, note: $('f-note').value.trim() };
+  it.qty = ({ ration: $('f-qty-r').value, bill: $('f-amt').value.replace(/[^\d.]/g, ''), repair: $('f-who').value, chore: '' })[dkind].trim();
+  if (dkind == 'ration') { it.cat = $('f-cat').value; it.due = ''; it.time = ''; it.repeat = 'none'; it.priority = 'normal' }
   else {
-    it.due = $('f-due').value; it.time = $('f-time').value; it.repeat = dkind == 'repair' ? 'none' : $('f-rep').value; it.priority = $('f-pri').value; delete it.cat;
+    it.due = $('f-due').value; it.time = $('f-time').value; it.repeat = dkind == 'repair' ? 'none' : rep; it.priority = $('f-pri').checked ? 'high' : 'normal'; delete it.cat;
     if (it.time && !it.due) it.due = td();
     if (REP[it.repeat] && !it.due) it.due = td();
   }
-  if (dkind == 'chore') it.qty = '';
   if (!editing || editing.due != it.due || editing.time != it.time) { delete it.snooze; delete it.alarmSent }
   if (editing && editing.kind != dkind) it.done = false;
   const was = editing;
@@ -275,6 +352,13 @@ $('del').onclick = () => {
 };
 $('fab').onclick = () => openDlg();
 
+/* ───────── search ───────── */
+function openSearch() { $('search-bar').hidden = false; $('q').focus(); scrollTo({ top: $('search-bar').offsetTop - 12, behavior: 'smooth' }) }
+function closeSearch() { query = ''; $('q').value = ''; $('search-bar').hidden = true; render() }
+$('find').onclick = () => $('search-bar').hidden ? openSearch() : closeSearch();
+$('q').addEventListener('input', () => { query = $('q').value.trim(); render() });
+$('q-x').onclick = closeSearch;
+
 /* ───────── list interactions ───────── */
 $('view').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -282,6 +366,15 @@ $('view').addEventListener('click', async e => {
     const s = b.dataset.staple, ex = all().find(i => i.kind == 'ration' && String(i.title).toLowerCase() == s.toLowerCase());
     vib(8);
     if (!ex) put(make('ration', s)); else put({ ...ex, done: !ex.done });
+    return;
+  }
+  if (b.dataset.tpl) { const [k, t, r] = b.dataset.tpl.split('|'); openDlg(null, { kind: k, title: t, repeat: r }); return }
+  if (b.id == 'more-st') { moreStaples = !moreStaples; render(); return }
+  if (b.id == 'shop-done') {
+    const buy = all().filter(i => i.kind == 'ration' && !i.done); if (!buy.length) return;
+    const prev = buy.map(i => ({ ...i }));
+    buy.forEach(i => put({ ...i, done: true, last: td() }));
+    vib([10, 40, 10]); toast(`${buy.length} item${buy.length > 1 ? 's' : ''} marked bought`, () => prev.forEach(put));
     return;
   }
   if (b.id == 'copy') {
@@ -312,14 +405,15 @@ $('cards').addEventListener('click', e => {
   if (b.dataset.card == 'hide-n') { ls.set('hm-hide-n', td()); renderCards() }
   if (b.dataset.card == 'install') doInstall();
 });
-document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go });
-function route() { const h = location.hash.slice(1); tab = KINDS.includes(h) ? h : 'today'; render() }
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (query) closeSearch(); location.hash = b.dataset.go });
+function route() { const h = location.hash.slice(1); tab = KINDS.includes(h) ? h : 'today'; if (query) { query = ''; $('q').value = ''; $('search-bar').hidden = true } render() }
 addEventListener('hashchange', () => { route(); scrollTo({ top: 0 }) });
 document.addEventListener('keydown', e => {
   if (e.key != 'Escape') return;
   if ($('ov').classList.contains('open')) closeDlg();
   else if ($('set-ov').classList.contains('open')) closeSheet('set-ov');
   else if (alarmItem) closeAlarm();
+  else if (!$('search-bar').hidden) closeSearch();
 });
 
 /* ───────── in-app alarms ───────── */
