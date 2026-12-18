@@ -288,14 +288,14 @@ const openSheet = id => { lastFocus = document.activeElement; $(id).classList.ad
 const closeSheet = id => { $(id).classList.remove('open'); if (!document.querySelector('.ov.open')) document.body.style.overflow = ''; try { lastFocus && lastFocus.focus() } catch (e) { } };
 function openDlg(it, pre) {
   editing = it || null; delArm = 0; $('del').textContent = 'Delete';
-  const d = it || make(pre?.kind || (tab == 'today' ? 'chore' : tab), pre?.title || '', pre?.repeat ? { repeat: pre.repeat } : {});
+  const d = it || make(pre?.kind || (tab == 'today' ? defKind() : tab), pre?.title || '', pre?.repeat ? { repeat: pre.repeat } : {});
   $('dt').textContent = it ? 'Edit ' + LBL[d.kind].toLowerCase() : pre ? 'Add ' + LBL[d.kind].toLowerCase() : 'Add to your home';
   $('f-title').value = d.title;
   $('f-qty-r').value = d.kind == 'ration' ? d.qty || '' : ''; $('f-amt').value = d.kind == 'bill' ? d.qty || '' : ''; $('f-who').value = d.kind == 'repair' ? d.qty || '' : '';
   $('f-cat').value = d.cat || catOf(d.title); $('f-due').value = okDate(d.due) ? d.due : ''; $('f-time').value = d.time || '';
   rep = REP[d.repeat] ? d.repeat : 'none'; $('f-pri').checked = d.priority == 'high'; $('f-note').value = d.note || '';
   pickDue = pickTime = false;
-  $('del').hidden = !it; dkind = d.kind; setKind(d.kind, 1);
+  $('del').hidden = !it; dkind = d.kind; setKind(d.kind, 1); kindButtons();
   $('more-opt').open = !!(d.note || d.priority == 'high' || (d.kind == 'repair' && d.qty));
   $('f-title').style.borderColor = '';
   openSheet('ov');
@@ -341,6 +341,68 @@ $('del').onclick = () => {
   const prev = editing; drop(prev.id); closeDlg(); toast('Deleted', () => put(prev));
 };
 $('fab').onclick = () => openDlg();
+
+/* ───────── appearance ───────── */
+let look = self.KH_LOOK.current;
+const VIS = () => ['today', ...['ration', 'repair', 'chore', 'bill'].filter(k => look.tabs[k])];
+const defKind = () => ['chore', 'bill', 'repair', 'ration'].find(k => look.tabs[k]) || 'chore';
+function applyTabs() {
+  const vis = VIS();
+  document.querySelectorAll('#tabs a').forEach(a => a.hidden = !vis.includes(a.hash.slice(1)));
+  $('tabs').style.gridTemplateColumns = `repeat(${vis.length},minmax(0,1fr))`;
+  if (!vis.includes(tab)) location.hash = 'today';
+}
+function kindButtons() {
+  const bs = [...document.querySelectorAll('#kinds button')];
+  bs.forEach(b => b.hidden = !look.tabs[b.dataset.k] && !(editing && editing.kind == b.dataset.k) && dkind != b.dataset.k);
+  $('kinds').style.gridTemplateColumns = `repeat(${bs.filter(b => !b.hidden).length},minmax(0,1fr))`;
+}
+let lookT;
+function setLook(patch, quiet) {
+  look = self.KH_LOOK.apply({ ...look, ...patch });
+  applyTabs(); renderLook(); render();
+  if (quiet) return;
+  clearTimeout(lookT);
+  lookT = setTimeout(() => { if (uid && db) F.setDoc(F.doc(db, 'users', uid), { look }, { merge: true }).catch(() => { }) }, 700);
+}
+function renderLook() {
+  const P = self.KH_LOOK.PALETTES, FN = self.KH_LOOK.FONTS;
+  for (const k of ['theme', 'size', 'corners', 'density']) document.querySelectorAll(`#lk-${k} button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v == look[k]));
+  $('lk-pal').innerHTML = Object.entries(P).map(([k, [n, b, a]]) => `<button type="button" class="swatch" data-pal="${k}" aria-pressed="${look.palette == k}" style="--sa:${a}"><i style="background:${b}"></i>${n}</button>`).join('')
+    + `<button type="button" class="swatch" data-pal="custom" aria-pressed="${look.palette == 'custom'}" style="--sa:${look.accent}"><i style="background:conic-gradient(#f4b41a,#e0532f,#c2185b,#6a3fc9,#0b6fa8,#1f7a55,#f4b41a)"></i>Your own</button>`;
+  $('lk-cust').hidden = look.palette != 'custom';
+  $('lk-band').value = look.band; $('lk-acc').value = look.accent;
+  $('lk-font').innerHTML = Object.entries(FN).map(([k, [n]]) => `<button type="button" class="chip${look.font == k ? ' on' : ''}" data-font="${k}" aria-pressed="${look.font == k}">${n}</button>`).join('');
+  document.querySelectorAll('#look-ov [data-tab]').forEach(c => c.checked = look.tabs[c.dataset.tab]);
+  $('lk-labels').checked = look.labels; $('lk-details').checked = look.details;
+  const names = { today: 'Today', ration: 'Ration', repair: 'Repairs', chore: 'Chores', bill: 'Bills' };
+  $('lk-start').innerHTML = VIS().map(k => `<button type="button" class="chip" data-start="${k}" aria-pressed="${look.start == k}">${names[k]}</button>`).join('');
+}
+$('open-look').onclick = () => { closeSheet('set-ov'); renderLook(); openSheet('look-ov') };
+$('lk-x').onclick = () => closeSheet('look-ov');
+$('look-ov').addEventListener('click', e => {
+  if (e.target.id == 'look-ov') { closeSheet('look-ov'); return }
+  const b = e.target.closest('button'); if (!b) return;
+  const seg = b.closest('.seg');
+  if (seg && b.dataset.v) setLook({ [seg.id.slice(3)]: b.dataset.v });
+  else if (b.dataset.pal) { const p = self.KH_LOOK.PALETTES[b.dataset.pal]; setLook(p ? { palette: b.dataset.pal } : { palette: 'custom', band: look.band, accent: look.accent }) }
+  else if (b.dataset.font) setLook({ font: b.dataset.font });
+  else if (b.dataset.start) setLook({ start: b.dataset.start });
+  else if (b.id == 'lk-reset') { setLook(self.KH_LOOK.DEF); toast('Appearance reset') }
+  else return;
+  vib(6);
+});
+$('look-ov').addEventListener('change', e => {
+  const c = e.target;
+  if (c.dataset.tab) {
+    const tabs = { ...look.tabs, [c.dataset.tab]: c.checked };
+    setLook({ tabs, start: !c.checked && look.start == c.dataset.tab ? 'today' : look.start });
+  }
+  if (c.id == 'lk-labels') setLook({ labels: c.checked });
+  if (c.id == 'lk-details') setLook({ details: c.checked });
+});
+for (const id of ['lk-band', 'lk-acc']) $(id).addEventListener('input', () => setLook({ palette: 'custom', band: $('lk-band').value, accent: $('lk-acc').value }));
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => { if (look.theme == 'system') self.KH_LOOK.apply(look) });
 
 /* ───────── search ───────── */
 function openSearch() { $('search-bar').hidden = false; $('q').focus(); scrollTo({ top: $('search-bar').offsetTop - 12, behavior: 'smooth' }) }
@@ -395,7 +457,8 @@ $('cards').addEventListener('click', e => {
   if (b.dataset.card == 'hide-n') { ls.set('hm-hide-n', td()); renderCards() }
   if (b.dataset.card == 'install') doInstall();
 });
-function route() { const h = location.hash.slice(1); tab = KINDS.includes(h) ? h : 'today'; if (query) { query = ''; $('q').value = ''; $('search-bar').hidden = true } render() }
+let firstRoute = true;
+function route() { const h = location.hash.slice(1); const vis = VIS(); tab = vis.includes(h) ? h : firstRoute && !h && vis.includes(look.start) ? look.start : 'today'; firstRoute = false; if (query) { query = ''; $('q').value = ''; $('search-bar').hidden = true } render() }
 addEventListener('hashchange', () => { route(); scrollTo({ top: 0 }) });
 document.addEventListener('keydown', e => {
   if (e.key != 'Escape') return;
@@ -572,6 +635,8 @@ async function enterHome() {
   const us = await F.getDoc(uref);   // if this fails (e.g. first open while offline) we stop, rather than create a duplicate home
   data = us.exists() ? us.data() : {};
   hid = data.household || null;
+  if (data.look) { look = self.KH_LOOK.apply(data.look); applyTabs() }
+  else if (ls.get('kh-look')) F.setDoc(uref, { look }, { merge: true }).catch(() => { });
   const j = pendingJoin();
   if (j && j != hid) {
     const yes = hid ? await askJoin() : true;
@@ -583,6 +648,7 @@ async function enterHome() {
   attach();
 }
 function attach() {
+  applyTabs();
   const myHid = hid;
   unsubHome = F.onSnapshot(F.doc(db, 'households', hid), s => {
     if (!s.exists()) return;

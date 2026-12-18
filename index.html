@@ -153,7 +153,7 @@ details[open] summary::before{transform:rotate(90deg)}
 details .list{margin-top:6px}
 .skel{height:64px;border-radius:var(--r);background:linear-gradient(90deg,var(--card) 25%,var(--card2) 50%,var(--card) 75%);background-size:300% 100%;animation:sh 1.3s infinite}
 @keyframes sh{to{background-position:-100% 0}}
-.fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--fill);color:#fff;box-shadow:0 10px 26px rgb(200 52 26/.35);display:grid;place-items:center;z-index:14;transition:transform .15s}
+.fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(var(--navh) + 16px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:var(--fill);color:#fff;box-shadow:0 10px 26px color-mix(in srgb,var(--fill) 40%,transparent);display:grid;place-items:center;z-index:14;transition:transform .15s}
 .fab:active{transform:scale(.93)}
 .fab svg{width:28px;height:28px;stroke-width:2.6}
 @media(min-width:760px){.fab{bottom:100px}}
@@ -206,7 +206,36 @@ details .list{margin-top:6px}
 .toast.open{display:flex}
 .toast button{border:0;background:transparent;color:#f4b41a;font-weight:800;min-height:38px;padding:0 10px}
 @supports (color:light-dark(#000,#fff)){.toast button{color:light-dark(#f4b41a,#9a6a00)}}
+/* ---- appearance ---- */
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bandink:light-dark(#1d1a16,#f5efe6)}
+header,.splash{color:var(--bandink)}
+.me{border-color:currentColor;color:var(--ink)}
+.row{border-radius:var(--r)}
+.sheet{border-radius:calc(var(--r) + 8px) calc(var(--r) + 8px) 0 0}
+@media(min-width:620px){.sheet{border-radius:calc(var(--r) + 8px)}}
+.btn,.qa input,.search input,.fld input,.fld select,.fld textarea,.golink,.card,.empty,.prog,.note{border-radius:max(6px,calc(var(--r) - 4px))}
+.fab{border-radius:calc(var(--r) + 4px)}
+:root[data-size=s] body{zoom:.92}:root[data-size=l] body{zoom:1.1}:root[data-size=xl] body{zoom:1.22}
+:root[data-density=compact] .list{gap:3px}:root[data-density=compact] .row{padding:0 4px 0 0}:root[data-density=compact] .tick{width:40px;height:40px}:root[data-density=compact] .txt{padding:4px}:root[data-density=compact] h2{margin:14px 0 6px}
+:root[data-density=roomy] .list{gap:10px}:root[data-density=roomy] .row{padding:8px 8px 8px 4px}:root[data-density=roomy] h2{margin:28px 0 10px}
+:root[data-nolabels] nav.tabs a{font-size:0;gap:0;min-height:44px}:root[data-nolabels] nav.tabs a span.ic{height:36px}
+:root[data-nodetails] .row .m{display:none}
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px;margin-bottom:6px}
+.swatch{border:0;background:none;padding:0;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mute)}
+.swatch i{width:48px;height:48px;border-radius:50%;display:block;position:relative;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+.swatch i::after{content:"";position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--sa);border:3px solid var(--bg)}
+.swatch[aria-pressed=true]{color:var(--ink)}
+.swatch[aria-pressed=true] i{outline:3px solid var(--ink);outline-offset:3px}
+.cust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 4px}
+.cust label{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px}
+.cust input{width:40px;height:40px;border:0;padding:0;background:none;border-radius:8px}
+.look .seg{grid-template-columns:repeat(var(--n,3),minmax(0,1fr));margin-bottom:4px}
+.look h4{margin:20px 0 8px}
+.look .sw{margin-bottom:6px}
+#look-ov .sheet{max-height:72vh}
 </style>
+<script src="look.js"></script>
 </head>
 <body>
 
@@ -313,6 +342,8 @@ details .list{margin-top:6px}
   <h4>Family</h4>
   <p id="members"></p>
   <button class="btn" id="invite"><svg class="i"><use href="#i-users"/></svg>Invite family</button>
+  <h4>Look and feel</h4>
+  <button class="btn ghost" id="open-look" style="width:100%;justify-content:space-between">Appearance<span aria-hidden="true">›</span></button>
   <h4>Reminders on this phone</h4>
   <div class="box"><b id="n-state"></b><span class="m" id="n-sub"></span></div>
   <div class="acts" style="margin-top:8px"><button class="btn" id="n-on"><svg class="i"><use href="#i-bell"/></svg>Turn on reminders</button><button class="btn ghost" id="n-test">Send a test</button></div>
@@ -321,6 +352,39 @@ details .list{margin-top:6px}
   <p id="acct"></p>
   <div class="acts" style="margin-top:0"><button class="btn ghost" id="signout">Sign out</button><button class="btn ghost" id="leave" style="color:var(--acc)">Leave this home</button></div>
   <div class="acts"><span class="sp"></span><button class="btn" id="set-x">Done</button></div>
+ </div>
+</div>
+
+<!-- appearance -->
+<div class="ov" id="look-ov">
+ <div class="sheet look" role="dialog" aria-modal="true" aria-labelledby="lt">
+  <div class="grab"></div>
+  <h3 id="lt">Appearance</h3>
+  <p>Changes show straight away and follow you to every phone you sign in on.</p>
+  <h4>Theme</h4>
+  <div class="seg" id="lk-theme" style="--n:3"><button type="button" data-v="system">Phone</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div>
+  <h4>Colours</h4>
+  <div class="sw-grid" id="lk-pal"></div>
+  <div class="cust" id="lk-cust" hidden><label><input type="color" id="lk-band" aria-label="Header colour">Header</label><label><input type="color" id="lk-acc" aria-label="Button colour">Buttons</label></div>
+  <h4>Font</h4>
+  <div class="chips" id="lk-font"></div>
+  <h4>Text size</h4>
+  <div class="seg" id="lk-size" style="--n:4"><button type="button" data-v="s">Small</button><button type="button" data-v="m">Normal</button><button type="button" data-v="l">Large</button><button type="button" data-v="xl">Extra</button></div>
+  <h4>Corners</h4>
+  <div class="seg" id="lk-corners" style="--n:3"><button type="button" data-v="square">Square</button><button type="button" data-v="soft">Soft</button><button type="button" data-v="round">Round</button></div>
+  <h4>Spacing</h4>
+  <div class="seg" id="lk-density" style="--n:3"><button type="button" data-v="compact">Compact</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="roomy">Roomy</button></div>
+  <h4>Tabs</h4>
+  <label class="sw"><span>Ration</span><input type="checkbox" data-tab="ration"></label>
+  <label class="sw"><span>Repairs</span><input type="checkbox" data-tab="repair"></label>
+  <label class="sw"><span>Chores</span><input type="checkbox" data-tab="chore"></label>
+  <label class="sw"><span>Bills</span><input type="checkbox" data-tab="bill"></label>
+  <label class="sw"><span>Show tab names<small>Off shows icons only</small></span><input type="checkbox" id="lk-labels"></label>
+  <h4>Open the app on</h4>
+  <div class="chips" id="lk-start"></div>
+  <h4>Lists</h4>
+  <label class="sw"><span>Show details under items<small>Amounts, quantities and notes</small></span><input type="checkbox" id="lk-details"></label>
+  <div class="acts"><button class="btn ghost" id="lk-reset">Reset to default</button><span class="sp"></span><button class="btn" id="lk-x">Done</button></div>
  </div>
 </div>
 
